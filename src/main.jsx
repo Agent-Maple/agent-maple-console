@@ -10,7 +10,12 @@ import { worker } from './mock/browser'
 applyStoredTheme()
 
 async function bootstrap() {
-    await worker.start({ onUnhandledRequest: 'bypass' })
+    await worker.start({
+        onUnhandledRequest: 'bypass',
+        serviceWorker: {
+            url: `${import.meta.env.BASE_URL}mockServiceWorker.js`,
+        },
+    })
 
     ReactDOM.createRoot(document.getElementById('root')).render(
         <StrictMode>

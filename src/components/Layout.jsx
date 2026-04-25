@@ -1,11 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Outlet, useNavigate, useParams } from 'react-router-dom'
 import Sidebar from './Sidebar'
 import Breadcrumbs from './Breadcrumbs'
 import { useAuth } from '../contexts/AuthContext'
 import { getAdminMode } from '../utils/admin'
 import { applyThemeForAdminMode } from '../utils/theme'
-import { dispatchTenantChange } from '../featureFlags/featureFlagService'
 
 const Layout = () => {
     const { orgId } = useParams()
@@ -15,7 +14,6 @@ const Layout = () => {
     const [menuOpen, setMenuOpen] = useState(false)
     const menuRef = useRef(null)
     const isAdminMode = getAdminMode()
-
 
     const getInitials = (value) => {
         if (!value) return 'AM'
@@ -44,7 +42,6 @@ const Layout = () => {
     useEffect(() => {
         if (orgId) {
             localStorage.setItem('am_tenant_id', orgId)
-            dispatchTenantChange(orgId)
         }
     }, [orgId])
 

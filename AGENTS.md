@@ -10,46 +10,45 @@
 - **Test all:** `npm run test:ci` (Vitest, non-interactive)
 - **Test watch:** `npm test` (Vitest, watch mode)
 - **Test single file:** `npx vitest run src/path/to/__tests__/file.test.ts`
-- **API smoke tests:** `npm run test:api` (full) / `npm run test:api:min` (minimal)
-- **Generate API types:** `npm run generate:api` (fetches OpenAPI spec → `src/api/generated/`)
-- **Check API freshness:** `npm run check:api` (fails if spec is outdated)
-- **Production server:** `npm start` (Node HTTP server on port 3000)
+- **Preview static build:** `npm run preview`
 
-CI runs: **lint → test:ci → test:api → build** (on both PRs and main pushes).
+CI runs: **lint → test:ci → build**.
 
 ## Architecture
 
 React 19 SPA — management console for configuration and reporting (not real-time chat).
 
+This repository is a **mock-only public demo**:
+- No real backend API calls
+- No AWS Cognito/Amplify auth
+- No PostHog feature flag integration
+- MSW mock handlers are always enabled in `src/main.jsx`
+- Deployed to **GitHub Pages** via GitHub Actions
+
 ```
 src/
-├── api/            # API client, generated OpenAPI types/operations (see src/api/AGENTS.md)
+├── api/            # API client and types used by the demo UI
 ├── app/            # AppProviders.jsx, AppRoutes.jsx (routing + context wiring)
 ├── components/     # Shared UI: Layout, Sidebar, AuthGuard, ErrorBoundary, etc.
-├── config/         # Runtime config (runtimeConfig.ts — reads window.__APP_CONFIG__)
+├── config/         # Runtime config (runtimeConfig.ts)
 ├── contexts/       # React context providers (AuthContext.tsx)
-├── featureFlags/   # PostHog-based feature flag system (flagCatalog, FeatureGateRoute)
+├── featureFlags/   # Local static flag context/types (no PostHog)
 ├── features/       # Feature modules: auth, contacts, invitation, knowledge, organization,
 │                   #   personality, projects, team — each with components/, __tests__/, utils
 ├── hooks/          # Custom hooks (useApiQuery)
+├── mock/           # MSW setup + mock demo data
 ├── pages/          # Route-level page components (one per route)
-├── services/       # Business logic services (auth, threads, issues, knowledge, etc.)
+├── services/       # Business logic services (threads, issues, knowledge, etc.)
 ├── test/           # Test setup (Vitest + Testing Library + jsdom)
 └── utils/          # Shared utilities
-scripts/            # Build tools: OpenAPI generation, API smoke tests
-server.js           # Production Node HTTP server (serves SPA, injects runtime config at /env.js)
 ```
 
 **Key tech:**
 - React 19 + React Router 7 + TanStack Query 5
 - Vite 7 (build) + Vitest 2 (test) + jsdom (test env)
 - TypeScript for services/API layer, JSX for pages/components (mixed .ts/.tsx/.jsx codebase)
-- AWS Cognito auth via Amplify SDK, tokens in localStorage (`am_` prefix)
-- PostHog for feature flags and analytics
-- openapi-typescript for generated API types
-- Deployed via Docker (multi-stage build) to Railway
-
-**Runtime config pattern:** Build-time env vars (`VITE_*`) are fallbacks. Production uses `server.js` which injects `window.__APP_CONFIG__` at `/env.js` from environment variables. `runtimeConfig.ts` reads from `window.__APP_CONFIG__` first, falls back to `import.meta.env`.
+- Mock Service Worker (MSW) for all in-app data
+- GitHub Pages deployment (`.github/workflows/deploy.yml`)
 
 ## Conventions
 
@@ -58,13 +57,12 @@ server.js           # Production Node HTTP server (serves SPA, injects runtime c
 - Services: `camelCase.ts` (e.g., `projectFacade.ts`)
 - Feature modules: `src/features/<name>/` with `components/`, `__tests__/`, and utility files
 - Tests: colocated in `__tests__/` directories, named `<subject>.test.{ts,tsx,jsx}`
-- Generated code: `src/api/generated/` — never edit manually
 
 ### Code style (enforced by ESLint)
 - `eqeqeq: always` — no `==`
 - `prefer-const` — use `const` over `let` when possible
 - `no-var` — never use `var`
-- `no-console` — use `verboseLogger` instead (scripts are exempt)
+- `no-console` — use `verboseLogger` instead
 - `object-shorthand: always`
 - `prefer-template` — use template literals over concatenation
 - Unused vars: prefix with `_` (e.g., `_error`)
@@ -88,21 +86,19 @@ server.js           # Production Node HTTP server (serves SPA, injects runtime c
 3. **Review constraints**: See `agent_docs/contributing/AGENT_RULES.md`
 4. **Review testing**: See `agent_docs/contributing/TESTING.md`
 5. **Tooling**: Use `mise` and `.tool-versions` to align Node versioning (20.19.0)
-6. **Backend Sync**: If `src/api/` was not updated in the past 24h, run `npm run generate:api` to regenerate the OpenAPI types, then update API tests.
-7. **Review and Update** `agent_docs/task.md`: One task at a time. Nested tasks/projects/initiatives encouraged. Outline the task, create a broken-down todo list. Take inventory of unfinished tasks. Remove completed tasks older than 1 month. Mark tasks requiring human intervention as complete.
+6. **Review and Update** `agent_docs/task.md`: One task at a time. Nested tasks/projects/initiatives encouraged. Outline the task, create a broken-down todo list. Take inventory of unfinished tasks. Remove completed tasks older than 1 month. Mark tasks requiring human intervention as complete.
 
 ## During Work
 
 - Use correct terminology (Thread, Issue, Contact, Project, Organization)
 - Follow the Industrial Navy design system (`agent_docs/product/BRAND.md`)
-- Reference API contracts in `agent_docs/architecture/BACKEND.md`
+- Keep demo behavior mock-first and deterministic
 - Add or update tests using Vitest (`agent_docs/contributing/TESTING.md`) when behavior changes
 - When useful, add future work to `agent_docs/task.md`
 
 ## After Work (REQUIRED)
 
 **Every agent action must include a docs review.** Ask yourself:
-
 1. Did I learn something that should be documented?
 2. Did I make a change that affects the PRD or architecture?
 3. Are there outdated docs that contradict what I just did?
@@ -114,12 +110,12 @@ If yes to any, **update the relevant doc**.
 
 ## Constraints
 
-- **Never edit files in `src/api/generated/`** — they are auto-generated. Run `npm run generate:api` instead.
-- **No `console.log`** — use `verboseLogger` from `src/utils/verboseLogger.js`. Scripts in `scripts/` are exempt.
+- **Mock-only demo:** do not reintroduce real API auth or analytics integrations.
+- **No `console.log`** — use `verboseLogger` from `src/utils/verboseLogger.js`.
 - **No `==`** — always use `===`.
-- **CI must pass before merge** — lint, test:ci, test:api, build.
+- **CI must pass before merge** — lint, test:ci, build.
 - **agent_docs/ is gitignored** — these are local-only docs, never committed.
-- **Node 20.19.0** — do not change the Node version without updating `.tool-versions`, `mise.toml`, `Dockerfile`, and CI workflows in lockstep.
+- **Node 20.19.0** — do not change Node version without updating all related tooling/workflows in lockstep.
 - **Don't import React** for JSX — the project uses the automatic JSX transform (`react/react-in-jsx-scope: off`).
 
 ## Docs Structure
@@ -176,12 +172,10 @@ There is no automatic inheritance. AGENTS.md files are plain text — agents rea
 To compensate: every significant directory has its own AGENTS.md with directory-specific context, and a pointer line at the bottom: `See /AGENTS.md for project-wide rules.`
 
 ### Structure
-
 - **Root `/AGENTS.md`** — project-wide rules: commands, architecture, conventions, constraints, workflow
 - **Subdirectory AGENTS.md** — directory-specific context (purpose, key files, local conventions) + pointer to root
 
 ### Rules for maintaining
-
 - **Every significant directory gets a file.** Significant = a directory where an agent creates or edits files. Skip `__tests__/`, `generated/`, `assets/`.
 - **Keep them operational** — rules agents can follow, not documentation for humans.
 - **Preserve existing rules when updating** — read first, then add.

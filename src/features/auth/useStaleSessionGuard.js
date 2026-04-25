@@ -1,9 +1,9 @@
-import { useEffect } from 'react'
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 
 const defaultLoadCurrentUser = async () => {
-    const module = await import('aws-amplify/auth')
-    return module.getCurrentUser
+    return async () => {
+        throw new Error('no session')
+    }
 }
 
 export default function useStaleSessionGuard({
@@ -17,8 +17,6 @@ export default function useStaleSessionGuard({
     const inFlightRef = useRef(false)
 
     useEffect(() => {
-        // Do not reset guard state while temporarily disabled (e.g. submit in-flight),
-        // otherwise the check can re-arm immediately after submit and race with login.
         if (!enabled) {
             return
         }
@@ -49,7 +47,6 @@ export default function useStaleSessionGuard({
                         : error ?? ''
                 ).toLowerCase()
 
-                // Revoked token means stale Cognito state; clear it.
                 if (message.includes('access token has been revoked')) {
                     if (cancelled) return
                     await logout()

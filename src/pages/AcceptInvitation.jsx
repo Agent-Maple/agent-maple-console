@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import {
@@ -20,7 +20,6 @@ import { acceptInvitation } from '../services/people'
 import { withStatus } from '../utils/errors'
 import { getAdminMode } from '../utils/admin'
 import { applyThemeForAdminMode } from '../utils/theme'
-import { dispatchTenantChange } from '../featureFlags/featureFlagService'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -104,7 +103,6 @@ const AcceptInvitation = () => {
             setStatus('success')
             if (invitation.tenantId) {
                 localStorage.setItem('am_tenant_id', invitation.tenantId)
-                dispatchTenantChange(invitation.tenantId)
                 scheduleRedirect(`/${invitation.tenantId}/projects`)
                 return true
             }
@@ -234,8 +232,6 @@ const AcceptInvitation = () => {
                 return
             }
 
-            // Cognito can return NotAuthorizedException ("Incorrect username or password")
-            // for users that do not exist. For invite onboarding, attempt registration once.
             if (signInReason === 'user_not_found' || signInReason === 'invalid_credentials') {
                 try {
                     const registerProfile = getValidatedRegisterProfile()
@@ -358,30 +354,22 @@ const AcceptInvitation = () => {
                 err && typeof err === 'object' && 'message' in err ? err.message : ''
             ).toLowerCase()
 
-            if (errorMessage.includes('limit') || errorMessage.includes('attempt')) {
-                setError('Too many attempts. Please wait before trying again.')
+            if (errorMessage.includes('limit')) {
+                setError('Too many attempts. Wait a moment before requesting another code.')
             } else {
-                setError('Failed to send code. Try again or contact support.')
+                setError(withStatus('Failed to resend confirmation code.', err))
             }
         } finally {
             setIsResending(false)
         }
     }
 
-    if (loading || status === 'checking' || status === 'accepting') {
+    if (status === 'checking') {
         return <InvitationLoadingCard />
     }
 
     if (status === 'error') {
-        return (
-            <InvitationErrorCard
-                error={error}
-                isEmailMismatch={false}
-                isSigningOut={false}
-                onSignOutAndRetry={() => {}}
-                onGoToLogin={() => navigate('/login', { replace: true })}
-            />
-        )
+        return <InvitationErrorCard error={error} />
     }
 
     if (status === 'success') {
@@ -390,25 +378,26 @@ const AcceptInvitation = () => {
 
     return (
         <InvitationAuthCard
+            authMode={authMode}
             email={email}
             givenName={givenName}
             familyName={familyName}
-            authMode={authMode}
             password={password}
             confirmationCode={confirmationCode}
-            info={info}
             error={error}
+            info={info}
             isSubmitting={isSubmitting}
+            resendCooldown={resendCooldown}
+            isResending={isResending}
             onEmailChange={setEmail}
             onGivenNameChange={setGivenName}
             onFamilyNameChange={setFamilyName}
             onPasswordChange={setPassword}
             onConfirmationCodeChange={setConfirmationCode}
-            onSubmitPassword={handlePasswordSubmit}
-            onSubmitConfirmation={handleConfirmSubmit}
+            onModeChange={setAuthMode}
+            onPasswordSubmit={handlePasswordSubmit}
+            onConfirmSubmit={handleConfirmSubmit}
             onResendCode={handleResendCode}
-            resendCooldown={resendCooldown}
-            isResending={isResending}
         />
     )
 }

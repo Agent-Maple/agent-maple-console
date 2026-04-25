@@ -1,93 +1,74 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import * as authService from '../services/auth';
+import { createContext, useContext } from 'react';
+import type { ReactNode } from 'react';
 import type { User } from '../api/types';
-import type { RegisterProfile } from '../api/auth';
-import logger from '../utils/verboseLogger';
+import type { RegisterProfile, RegisterResult, ResendCodeResult, ResetPasswordStartResult } from '../api/auth';
+import { MOCK_USER } from '../mock/mockData';
 
 interface AuthContextType {
     user: User | null;
     loading: boolean;
     login: (email: string, password: string) => Promise<User>;
-    register: (email: string, password: string, profile?: RegisterProfile) => ReturnType<typeof authService.register>;
+    register: (email: string, password: string, profile?: RegisterProfile) => Promise<RegisterResult>;
     confirmRegistration: (email: string, confirmationCode: string) => Promise<void>;
-    forgotPassword: (email: string) => ReturnType<typeof authService.forgotPassword>;
+    forgotPassword: (email: string) => Promise<ResetPasswordStartResult>;
     confirmForgotPassword: (email: string, confirmationCode: string, newPassword: string) => Promise<void>;
-    resendConfirmationCode: (email: string) => ReturnType<typeof authService.resendConfirmationCode>;
+    resendConfirmationCode: (email: string) => Promise<ResendCodeResult>;
     logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export function AuthProvider({ children }: { children: React.ReactNode }) {
-    const [user, setUser] = useState<User | null>(null);
-    const [loading, setLoading] = useState(true);
+export function AuthProvider({ children }: { children: ReactNode }) {
+    const login = async (_email: string, _password: string): Promise<User> => {
+        return MOCK_USER;
+    };
 
-    useEffect(() => {
-        // Setup Amplify auth event listeners for token hydration/clearing
-        import('../services/authEvents').then(({ setupAuthEventListeners }) => {
-            setupAuthEventListeners();
-        });
-        const initAuth = async () => {
-            try {
-                const currentUser = await authService.getCurrentUser();
-                setUser(currentUser);
-            } catch (error) {
-                logger.error('Auth initialization failed:', error);
-            } finally {
-                setLoading(false);
-            }
+    const register = async (
+        _email: string,
+        _password: string,
+        _profile?: RegisterProfile,
+    ): Promise<RegisterResult> => {
+        return {
+            isComplete: false,
+            nextStep: 'CONFIRM_SIGN_UP',
+            codeDeliveryDestination: 'mock@agentmaple.ca',
+            codeDeliveryMedium: 'EMAIL',
         };
-        initAuth();
+    };
 
-        // Multi-tab token consistency: listen for storage events
-        const handleStorage = (e: StorageEvent) => {
-            if (e.key === 'am_auth_token' || e.key === 'am_auth_token_exp') {
-                // Rehydrate user if token changes in another tab
-                initAuth();
-            }
+    const confirmRegistration = async (_email: string, _confirmationCode: string): Promise<void> => {
+    };
+
+    const forgotPassword = async (_email: string): Promise<ResetPasswordStartResult> => {
+        return {
+            nextStep: 'CONFIRM_RESET_PASSWORD_WITH_CODE',
+            codeDeliveryDestination: 'mock@agentmaple.ca',
+            codeDeliveryMedium: 'EMAIL',
         };
-        window.addEventListener('storage', handleStorage);
-        return () => {
-            window.removeEventListener('storage', handleStorage);
+    };
+
+    const confirmForgotPassword = async (
+        _email: string,
+        _confirmationCode: string,
+        _newPassword: string,
+    ): Promise<void> => {
+    };
+
+    const resendConfirmationCode = async (_email: string): Promise<ResendCodeResult> => {
+        return {
+            codeDeliveryDestination: 'mock@agentmaple.ca',
+            codeDeliveryMedium: 'EMAIL',
         };
-    }, []);
-
-    const login = async (email: string, password: string) => {
-        const loggedInUser = await authService.login(email, password);
-        setUser(loggedInUser);
-        return loggedInUser;
     };
 
-    const logout = async () => {
-        await authService.logout();
-        setUser(null);
-    };
-
-    const register = async (email: string, password: string, profile?: RegisterProfile) => {
-        return authService.register(email, password, profile);
-    };
-
-    const confirmRegistration = async (email: string, confirmationCode: string) => {
-        await authService.confirmRegistration(email, confirmationCode);
-    };
-
-    const forgotPassword = async (email: string) => {
-        return authService.forgotPassword(email);
-    };
-
-    const resendConfirmationCode = async (email: string) => {
-        return authService.resendConfirmationCode(email);
-    };
-
-    const confirmForgotPassword = async (email: string, confirmationCode: string, newPassword: string) => {
-        await authService.confirmForgotPassword(email, confirmationCode, newPassword);
+    const logout = async (): Promise<void> => {
     };
 
     return (
         <AuthContext.Provider
             value={{
-                user,
-                loading,
+                user: MOCK_USER,
+                loading: false,
                 login,
                 register,
                 confirmRegistration,

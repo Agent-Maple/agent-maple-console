@@ -1,22 +1,22 @@
-import React, { useEffect } from 'react'
+import { useEffect } from 'react'
 import logger from './utils/verboseLogger'
-import { BrowserRouter as Router } from 'react-router-dom'
+import { HashRouter as Router } from 'react-router-dom'
 import AppRoutes from './app/AppRoutes'
 
 function App() {
     useEffect(() => {
-        logger.info('App mounted');
+        logger.info('App mounted')
         return () => {
-            logger.info('App unmounted');
-        };
-    }, []);
+            logger.info('App unmounted')
+        }
+    }, [])
 
-    logger.debug('App render start');
+    logger.debug('App render start')
     return (
         <Router>
             <AppRoutes />
         </Router>
-    );
+    )
 }
 
 export default App

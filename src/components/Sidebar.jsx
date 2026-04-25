@@ -1,7 +1,5 @@
-import React from 'react'
 import { NavLink, useParams } from 'react-router-dom'
 import { useApiQuery } from '../hooks/useApiQuery'
-import { useFeatureFlag } from '../featureFlags/useFeatureFlag'
 import { getProjectAgentContact } from '../services/agentFacade'
 import {
     LayoutGrid,
@@ -22,9 +20,7 @@ import {
 
 const Sidebar = () => {
     const { orgId, projId } = useParams()
-    const betaFlag = useFeatureFlag('ff_beta')
 
-    // Determine current section (Org vs Project)
     const isProjectContext = !!projId
 
     const orgNavItems = [
@@ -34,21 +30,18 @@ const Sidebar = () => {
             icon: CreditCard,
             label: 'Billing',
             path: `/${orgId}/billing`,
-            enabled: betaFlag.enabled,
             beta: true,
         },
         {
             icon: Activity,
             label: 'Usage',
             path: `/${orgId}/usage`,
-            enabled: betaFlag.enabled,
             beta: true,
         },
         {
             icon: Settings,
             label: 'Organization Settings',
             path: `/${orgId}/settings`,
-            enabled: betaFlag.enabled,
             beta: true,
         },
     ]
@@ -63,7 +56,6 @@ const Sidebar = () => {
                     icon: MessageSquare,
                     label: 'SMS',
                     path: `/${orgId}/${projId}/sms`,
-                    enabled: betaFlag.enabled,
                     beta: true,
                 },
                 { icon: Phone, label: 'Voice', path: `/${orgId}/${projId}/voice` },
@@ -71,14 +63,12 @@ const Sidebar = () => {
                     icon: Mail,
                     label: 'Email',
                     path: `/${orgId}/${projId}/email`,
-                    enabled: betaFlag.enabled,
                     beta: true,
                 },
                 {
                     icon: Zap,
                     label: 'Skills & Tools',
                     path: `/${orgId}/${projId}/tools-skills`,
-                    enabled: betaFlag.enabled,
                     beta: true,
                 },
             ],
@@ -90,14 +80,12 @@ const Sidebar = () => {
                     icon: MessageSquare,
                     label: 'Threads',
                     path: `/${orgId}/${projId}/threads`,
-                    enabled: betaFlag.enabled,
                     beta: true,
                 },
                 {
                     icon: AlertCircle,
                     label: 'Issues',
                     path: `/${orgId}/${projId}/issues`,
-                    enabled: betaFlag.enabled,
                     beta: true,
                 },
                 { icon: Database, label: 'Knowledge', path: `/${orgId}/${projId}/knowledge` },
@@ -105,7 +93,6 @@ const Sidebar = () => {
                     icon: BarChart3,
                     label: 'Insights',
                     path: `/${orgId}/${projId}/insights`,
-                    enabled: betaFlag.enabled,
                     beta: true,
                 },
             ],
@@ -115,8 +102,6 @@ const Sidebar = () => {
     const currentNavItems = isProjectContext ? [] : orgNavItems
 
     const renderNavItem = (item) => {
-        if (item.enabled === false) return null
-
         return (
             <NavLink
                 key={item.path}

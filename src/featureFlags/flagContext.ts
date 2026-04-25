@@ -1,13 +1,14 @@
 import { createContext } from 'react'
 import type { DeploymentEnv, FeatureFlagKey } from './flagCatalog'
-import type { PostHogTargetingMode } from './featureFlagService'
+
+export type FeatureFlagTargetingMode = 'auto' | 'person_only' | 'person_and_group'
 
 export interface FeatureFlagContextValue {
     deploymentEnv: DeploymentEnv
     posthogEnabled: boolean
     posthogReady: boolean
     posthogValues: Partial<Record<FeatureFlagKey, boolean>>
-    targetingMode: PostHogTargetingMode
+    targetingMode: FeatureFlagTargetingMode
     refreshVersion: number
 }
 

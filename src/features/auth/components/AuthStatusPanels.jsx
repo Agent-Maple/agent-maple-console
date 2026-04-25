@@ -1,6 +1,4 @@
-import React from 'react'
 import { AlertCircle } from 'lucide-react'
-import { getAmplifyAuthConfig } from '../../../amplify-config'
 
 const errorStyle = {
     display: 'flex',
@@ -37,11 +35,9 @@ const debugStyle = {
 }
 
 const buildDebugText = (debugEvents) => {
-    const config = getAmplifyAuthConfig()
     const lines = [
-        `Cognito region: ${config.region}`,
-        `Cognito user pool: ${config.userPoolId}`,
-        `Cognito app client: ${config.userPoolClientId}`,
+        'Auth mode: mock',
+        'Provider: static demo context',
     ]
 
     if (debugEvents.length > 0) {
